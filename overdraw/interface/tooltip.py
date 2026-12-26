@@ -1,6 +1,6 @@
 import tkinter as tk
 
-from overdraw.shared.theme import BORDER, BUTTON, FONT, TEXT
+from overdraw.shared.theme import FONT, INK, INK_LINE, PAPER
 
 DELAY_MILLISECONDS = 400
 
@@ -25,8 +25,8 @@ class Tooltip:
 
     def _show(self, button, text):
         self._hide()
-        self._label = tk.Label(self._canvas, text=text, bg=BUTTON, fg=TEXT, font=(FONT, 9), padx=8, pady=3,
-                               highlightthickness=1, highlightbackground=BORDER)
+        self._label = tk.Label(self._canvas, text=text, bg=INK, fg=PAPER, font=(FONT, 9), padx=8, pady=3,
+                               highlightthickness=1, highlightbackground=INK_LINE)
         self._label.place(x=self._panel.winfo_x() + self._panel.winfo_width() + 6,
                           y=button.winfo_rooty() - self._canvas.winfo_rooty() + 2)
 

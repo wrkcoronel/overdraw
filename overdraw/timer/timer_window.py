@@ -2,7 +2,7 @@ import ctypes
 import tkinter as tk
 
 from overdraw.capture.screen import active_monitor
-from overdraw.shared.theme import BORDER, DANGER, FONT, MUTED, PANEL, TEXT, floating_window
+from overdraw.shared.theme import DANGER, FONT, INK, INK_LINE, PAPER, PAPER_MUTED, dark_menu, floating_window
 from overdraw.timer.clock import COUNTDOWN, PRESET_MINUTES, STOPWATCH, Clock, format_seconds, preset_name
 
 TICK_MILLISECONDS = 200
@@ -35,7 +35,7 @@ class TimerWindow:
         self._blinks = 0
         if self._window is None:
             self._build()
-        self._label.configure(bg=PANEL)
+        self._label.configure(bg=INK)
         self._tick()
 
     def close(self):
@@ -49,8 +49,8 @@ class TimerWindow:
             self._window.attributes("-topmost", True)
 
     def _build(self):
-        self._window = floating_window(self._root, bg=BORDER)
-        self._label = tk.Label(self._window, text="00:00", bg=PANEL, fg=TEXT, font=(FONT, 28, "bold"),
+        self._window = floating_window(self._root, bg=INK_LINE)
+        self._label = tk.Label(self._window, text="00:00", bg=INK, fg=PAPER, font=(FONT, 28, "bold"),
                                padx=18, pady=6, cursor="fleur")
         self._label.pack(padx=1, pady=1)
         self._label.bind("<ButtonPress-1>", self._on_press)
@@ -62,11 +62,11 @@ class TimerWindow:
         self._window.geometry(f"+{right - self._window.winfo_reqwidth() - 24}+{top + 24}")
 
     def _open_menu(self, event):
-        menu = tk.Menu(self._window, tearoff=0)
+        menu = dark_menu(self._window)
         menu.add_command(label="Zerar", command=self._reset)
         menu.add_separator()
         menu.add_command(label="Cronômetro", command=lambda: self.open(STOPWATCH))
-        presets = tk.Menu(menu, tearoff=0)
+        presets = dark_menu(menu)
         add_presets(presets, self)
         menu.add_cascade(label="Temporizador", menu=presets)
         if self._clock.mode == COUNTDOWN:
@@ -101,12 +101,12 @@ class TimerWindow:
 
     def _colors(self):
         if not self._clock.is_over:
-            return (TEXT if self._clock.is_running else MUTED), PANEL
+            return (PAPER if self._clock.is_running else PAPER_MUTED), INK
         if self._blinks > 0:
             self._blinks -= 1
             if self._blinks % 2:
                 return "white", DANGER
-        return "#ff6b6b", PANEL
+        return "#ff6b6b", INK
 
     def _on_press(self, event):
         self._drag_from = (event.x_root, event.y_root)
