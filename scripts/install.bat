@@ -8,7 +8,7 @@ if not defined PYW (
     exit /b 1
 )
 set "PASTA=%CD%"
-set "SCRIPT=%CD%\overdraw.py"
+set "SCRIPT=%CD%\main.py"
 set "ATALHO=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Overdraw.lnk"
 powershell -NoProfile -Command "$q=[char]34; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:ATALHO); $s.TargetPath=$env:PYW; $s.Arguments=$q+$env:SCRIPT+$q; $s.WorkingDirectory=$env:PASTA; $s.Save()"
 if errorlevel 1 exit /b 1

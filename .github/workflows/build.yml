@@ -41,9 +41,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
         run: |
-          versao=$(grep -oP '^VERSION = "\K[^"]+' overdraw.py)
+          versao=$(grep -oP '^VERSION = "\K[^"]+' overdraw/__init__.py)
           if [ "v$versao" != "$TAG" ]; then
-            echo "VERSION ($versao) em overdraw.py nao bate com a tag $TAG"
+            echo "VERSION ($versao) em overdraw/__init__.py nao bate com a tag $TAG"
             exit 1
           fi
           # sem release com essa tag (disparo manual), cria uma a partir do commit atual
