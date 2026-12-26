@@ -11,6 +11,7 @@ import ctypes
 import math
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -73,6 +74,7 @@ GRID_ORDER = ["select", "pen", "marker", "line", "arrow", "shape", "text", "eras
               "picker", "snip"]
 TIMER_PRESETS = (1, 2, 5, 10, 15, 20, 30, 45, 60)  # minutos no menu do temporizador
 MARKER_STIPPLE = "gray25"  # quanto do marca-texto cobre a tela: gray12 (leve), gray25, gray50 (forte)
+OCR_ZOOM = 2  # quanto o print e ampliado antes de ler o texto
 LASER_HOLD = 1.0  # segundos que o traco fica visivel depois de soltar o mouse
 LASER_FADE = 0.6  # segundos que ele leva para sumir
 
@@ -193,10 +195,18 @@ def start_hotkey_thread(q, ok_event, result):
 def clipboard_copy(img, hwnd=None):
     """Copia a imagem para a area de transferencia, sem salvar arquivo."""
     import io
-    from ctypes import wintypes
     buf = io.BytesIO()
     img.convert("RGB").save(buf, "BMP")
-    data = buf.getvalue()[14:]  # CF_DIB = BMP sem o cabecalho de arquivo
+    return clipboard_put(8, buf.getvalue()[14:], hwnd)  # CF_DIB = BMP sem o cabecalho de arquivo
+
+
+def clipboard_copy_text(text, hwnd=None):
+    data = text.replace("\n", "\r\n").encode("utf-16-le") + b"\0\0"
+    return clipboard_put(13, data, hwnd)  # CF_UNICODETEXT
+
+
+def clipboard_put(fmt, data, hwnd=None):
+    from ctypes import wintypes
     u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
     k32.GlobalAlloc.restype = wintypes.HGLOBAL
     k32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
@@ -220,12 +230,88 @@ def clipboard_copy(img, hwnd=None):
             return False
         ctypes.memmove(k32.GlobalLock(h), data, len(data))
         k32.GlobalUnlock(h)
-        if not u32.SetClipboardData(8, h):  # CF_DIB
+        if not u32.SetClipboardData(fmt, h):
             k32.GlobalFree(h)
             return False
         return True
     finally:
         u32.CloseClipboard()
+
+
+# ----------------------------------------------------------- texto do print
+def read_text(img):
+    """Le o texto da imagem com o OCR do proprio Windows (offline). Rode fora da thread do Tk."""
+    from PIL import Image, ImageOps
+    from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
+    from winrt.windows.media.ocr import OcrEngine
+    from winrt.windows.storage.streams import DataWriter
+    engine = None
+    for lang in OcrEngine.available_recognizer_languages:
+        if lang.language_tag.lower().startswith("pt"):  # o leitor em ingles erra os acentos
+            engine = OcrEngine.try_create_from_language(lang)
+            break
+    engine = engine or OcrEngine.try_create_from_user_profile_languages()
+    if engine is None:
+        raise RuntimeError("nenhum idioma com OCR instalado no Windows")
+    # letra de tela e pequena para o OCR: amplia e da uma margem
+    img = ImageOps.expand(img.convert("RGB"), 10, img.convert("RGB").getpixel((0, 0)))
+    scale = min(OCR_ZOOM, OcrEngine.max_image_dimension / max(img.size))
+    size = [max(1, int(side * scale)) for side in img.size]
+    img = img.resize(size, Image.Resampling.LANCZOS).convert("RGBA")
+    writer = DataWriter()
+    writer.write_bytes(img.tobytes("raw", "BGRA"))
+    bitmap = SoftwareBitmap.create_copy_from_buffer(writer.detach_buffer(), BitmapPixelFormat.BGRA8, *size)
+    lines = []
+    for line in engine.recognize_async(bitmap).get().lines:
+        boxes = [word.bounding_rect for word in line.words]
+        lines.append((line.text, boxes[0].x, boxes[-1].x + boxes[-1].width, boxes[0].width))
+    return fix_digits(join_lines(lines))
+
+
+def join_lines(lines):
+    """Junta a frase que so quebrou porque acabou a largura. Cada linha e
+    (texto, esquerda, direita, largura da primeira palavra)."""
+    if not lines:
+        return ""
+    left = min(line[1] for line in lines)
+    right = max(line[2] for line in lines)
+    out = lines[0][0]
+    for (text, _, end, _), (following, _, _, first_word) in zip(lines, lines[1:]):
+        is_prose = len(text.split()) >= 5 and end - left > 0.7 * (right - left)
+        next_word_fits = end + first_word < right
+        starts_item = re.match(r"[^\w\s(\"'“‘$]|\d+[.)]\s", following)
+        same_sentence = text[-1] not in ".:;!?{}" or following[0].islower()
+        is_code = re.search(r"[={}<>;|]|\(\)", text)
+        joins = is_prose and not is_code and not next_word_fits and not starts_item and same_sentence
+        out += (" " if joins else "\n") + following
+    return out
+
+
+def fix_digits(text):
+    """Desfaz as trocas mais comuns do OCR: 1.3.o -> 1.3.0, 14h3ô -> 14h30 e "0 Overdraw" -> "o Overdraw"."""
+    zeros, ones = "eêoôóOQ", "lI|"
+
+    def number(match):
+        word = match.group()
+        digits = sum(char.isdigit() for char in word)
+        has_separator = re.search(rf"[\d{zeros}{ones}][.,:/h][\d{zeros}{ones}]", word)
+        is_scientific = re.fullmatch(r"\d+([.,]\d+)?e\d+", word)
+        is_long = len(word) >= 4 and digits >= 1
+        if not digits or is_scientific or not (has_separator or is_long):
+            return word
+        return re.sub(f"[{ones}]", "1", re.sub(f"[{zeros}]", "0", word))
+
+    number_like = rf"[\d{zeros}{ones}][\d.,:/h{zeros}{ones}]*"
+    text = re.sub(rf"(?<=\d\.) [{zeros}](?=[.,]|$)", lambda m: m.group().strip(), text, flags=re.M)
+    text = re.sub(rf"(?<![\w.,:/@-]){number_like}(?![\w@/-])", number, text)
+    # "0" sozinho antes de palavra no singular e o artigo; "0 erros" e "0 km" ficam como estao
+    article = r"0(?= [A-Za-zÀ-ÿ][a-zà-ÿ]+[a-rt-zà-ÿ]\b)"
+    return re.sub(rf"(?<!\S){article}", lambda m: "o" if _before_article(text[:m.start()]) else "0", text)
+
+
+def _before_article(before):
+    previous = before.split(" ")[-2] if before.endswith(" ") and before.strip() else ""
+    return not previous or re.fullmatch(r"[a-zà-ÿ]+|\d+h\d*", previous) is not None
 
 
 # ----------------------------------------------------------------- app
@@ -1791,7 +1877,7 @@ class Overdraw:
         self.show_popup(img, ok)
 
     def show_popup(self, img, ok):
-        """Miniatura no canto da tela, como a do Windows: copiar de novo, salvar ou fechar."""
+        """Miniatura no canto da tela, como a do Windows: copiar de novo, copiar o texto, salvar ou fechar."""
         if self.popup is not None:
             self.popup.destroy()
         pop = self.popup = tk.Toplevel(self.root)
@@ -1817,9 +1903,42 @@ class Overdraw:
         def save():
             status.configure(text=f"Salvo em {self.save_image(img)}")
 
+        def copy_text():
+            if reading:  # ja esta lendo
+                return
+            result = {}
+            reading.append(result)
+            status.configure(text="Lendo o texto...")
+
+            def work():
+                try:
+                    result["text"] = read_text(img)
+                except Exception:
+                    log_exception()
+                    result["text"] = None
+
+            def finish():
+                if "text" not in result:
+                    pop.after(50, finish)
+                    return
+                reading.clear()
+                text = result["text"]
+                if text is None:
+                    status.configure(text="Não consegui ler o texto")
+                elif not text.strip():
+                    status.configure(text="Não achei texto no print")
+                elif clipboard_copy_text(text, ctypes.windll.user32.GetParent(self.root.winfo_id())):
+                    status.configure(text="Texto copiado. Cole com Ctrl+V")
+                else:
+                    status.configure(text="Não consegui copiar o texto")
+
+            threading.Thread(target=work, daemon=True).start()
+            finish()
+
+        reading = []
         row = tk.Frame(pop, bg=PANEL)
         row.pack(fill="x")
-        for text, cmd in (("Copiar", again), ("Salvar PNG", save), ("Fechar", close)):
+        for text, cmd in (("Copiar", again), ("Copiar texto", copy_text), ("Salvar PNG", save), ("Fechar", close)):
             tk.Button(row, text=text, command=cmd, bg=PANEL_BTN, fg=PANEL_FG, relief="flat", bd=0,
                       activebackground=PANEL_ACTIVE, activeforeground="white", padx=8, pady=4,
                       font=(UI_FONT, 10), cursor="hand2", takefocus=0

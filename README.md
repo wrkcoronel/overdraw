@@ -50,6 +50,7 @@ Sabe quando você está compartilhando a tela e fala "olha aqui... não, mais pr
 | Fundo | Desenhar sobre a tela capturada ou sobre fundo liso (branco, escuro, verde ou outra cor) |
 | Desfazer e refazer | `Ctrl+Z` e `Ctrl+Y` |
 | Salvar | Exportar o desenho em PNG, sem a barra lateral |
+| Copiar texto | Tirar print de uma área (`S`) e copiar o que está escrito nela |
 
 ![Ferramentas, cores, fundo e ações do Overdraw](docs/img/recursos-v2.png)
 
@@ -98,7 +99,7 @@ Os atalhos das ferramentas seguem o Excalidraw (a tecla e o número aparecem em 
 | Setas (`Shift`: 10 px) | Mover a forma selecionada |
 | `Del` | Apagar a seleção |
 | `Ctrl+Shift+C` | Copiar a tela inteira, com os desenhos, como imagem (sem seleção, `Ctrl+C` faz o mesmo) |
-| `S` | Print de uma área: selecione, e a imagem vai para a área de transferência (sem salvar arquivo) com uma miniatura no canto |
+| `S` | Print de uma área: selecione, e a imagem vai para a área de transferência (sem salvar arquivo) com uma miniatura no canto. **Copiar texto**, na miniatura, lê o que está escrito no print com o OCR do próprio Windows, sem internet |
 | `Ctrl+S` | Salvar PNG |
 | `Ctrl+L` ou `Ctrl+Delete` | Limpar o desenho |
 | `Ctrl+Q` | Sair do Overdraw (também pelo ícone da bandeja) |
@@ -150,7 +151,7 @@ Para lançar uma versão nova, mude `VERSION` em [`overdraw.py`](overdraw.py) e 
 ```text
 overdraw/
 ├── overdraw.py                       Aplicativo completo (atalho, ferramentas, bandeja e salvamento)
-├── requirements.txt                  Pillow e pystray
+├── requirements.txt                  Pillow, pystray e winrt (leitura de texto)
 ├── scripts/                          Abrir, instalar e gerar o executável
 │   ├── start.bat                     Abrir em segundo plano
 │   ├── install.bat                   Abrir ao entrar na sessão
