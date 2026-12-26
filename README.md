@@ -160,7 +160,7 @@ overdraw/
 │   └── overdraw.iss                  Script do instalador (Inno Setup)
 ├── assets/                           Ícones
 │   ├── app/                          Ícone do programa (SVG de origem, .ico e .png)
-│   └── ui/                           Ícones da interface e o gerador (gerar_icones.py)
+│   └── ui/                           Ícones da interface
 ├── docs/img/                         Prints usados neste README
 └── README.md                         Apresentação e guia
 ```
