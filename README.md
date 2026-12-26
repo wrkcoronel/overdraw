@@ -22,7 +22,7 @@ Na reunião, na aula ou no suporte: aperte `F8`, circule o que importa e todo mu
 
 O Overdraw (arquivo `overdraw.py`) captura a tela no momento em que o atalho global é acionado e abre uma camada de desenho por cima dela. Dá para riscar, apontar e explicar algo na própria tela e salvar o resultado em PNG, útil em reuniões, apresentações e suporte.
 
-Funciona no **Windows**, em Python com Tkinter. Avisa na bandeja quando sai uma versão nova.
+Funciona no **Windows**, em Python com Tkinter. Avisa quando sai uma versão nova.
 
 ## Onde usar
 
@@ -43,7 +43,7 @@ Sabe quando você está compartilhando a tela e fala "olha aqui... não, mais pr
 | Recurso | O que permite fazer |
 | --- | --- |
 | Atalho global | Abrir e fechar o Overdraw de qualquer programa (padrão `F8`) |
-| Aviso de atualização | Ao abrir (e a cada 24 h), confere a última release no GitHub e avisa pelo ícone da bandeja |
+| Aviso de atualização | Ao abrir (e a cada 24 h), confere a última release no GitHub e oferece atualizar |
 | Ferramentas | Caneta, marca-texto, linha, seta, retângulo, elipse, triângulo, losango, texto, borracha, laser, conta-gotas e embaçar |
 | Seleção | Selecionar, mover, redimensionar e apagar desenhos |
 | Cores e espessura | 8 cores prontas e seletor de cor. A espessura muda com `Ctrl+scroll` |
@@ -141,7 +141,7 @@ Cria um atalho na pasta Inicializar e abre ao entrar na sessão. Não é um serv
 
 ## Atualizações
 
-Ao iniciar, e depois a cada 24 h, o Overdraw consulta a última release do GitHub. Se a versão for maior que a do app, o ícone da bandeja mostra um aviso (uma vez por versão) e o menu ganha o item "Atualizar para vX.Y". Um clique nele baixa o `Overdraw-Setup.exe` da release (conferindo o SHA-256 que o GitHub informa), roda o instalador em modo silencioso e o Overdraw reabre já na versão nova. Se o download falhar, ou se o app estiver rodando pelo `.py`, abre a página da release.
+Ao iniciar, e depois a cada 24 h, o Overdraw consulta a última release do GitHub. Se houver versão nova, abre uma janelinha no canto da tela com **Atualizar** e **Depois**. Atualizar baixa o `Overdraw-Setup.exe` (conferindo o SHA-256 que o GitHub informa), instala e reabre na versão nova. Com o desenho aberto, o aviso espera você fechar. Quem escolher Depois também pode atualizar pelo ícone da bandeja. Rodando pelo `.py`, abre a página da release.
 
 Para lançar uma versão nova, mude `VERSION` em [`overdraw.py`](overdraw.py) e `AppVersion` em [`scripts/overdraw.iss`](scripts/overdraw.iss), gere o instalador e publique a release com a tag `vX.Y` e o `Overdraw-Setup.exe` anexado.
 

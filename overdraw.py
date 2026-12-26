@@ -285,6 +285,10 @@ class Overdraw:
         self.loupe_job = None
         self.loupe_pos = (0, 0)
         self.loupe_photo = None
+        self.update_win = None  # janelinha da atualizacao (None = fechada)
+        self.update_bar = None
+        self.update_cancel = None  # Event do download em andamento
+        self.update_setup = None  # instalador baixado, esperando o desenho fechar
 
         root.withdraw()
         root.configure(bg="black")
@@ -665,6 +669,12 @@ class Overdraw:
                 if msg == "quit":
                     self.quit()
                     return
+                if isinstance(msg, tuple):  # aviso da atualizacao
+                    try:
+                        self.update_event(*msg)
+                    except Exception:
+                        self.log_error()
+                    continue
                 try:
                     if msg == "snip":
                         self.start_snip()
@@ -701,6 +711,10 @@ class Overdraw:
 
     def show(self):
         x0, y0, x1, y1 = active_monitor_rect()
+        if self.update_win is not None:  # nao deixa a janelinha sair na captura; volta no hide()
+            self.update_win.withdraw()
+            self.root.update()
+            time.sleep(0.05)
         img = ImageGrab.grab(bbox=(x0, y0, x1, y1), all_screens=True)
         self.shot = ImageTk.PhotoImage(img)
         self.shot_img = img
@@ -728,11 +742,121 @@ class Overdraw:
         self.commit_text()
         self.laser_clear()
         self.root.withdraw()
+        self.update_show()
+        if self.update_setup is not None:
+            self.update_install()
 
     def quit(self):
         stop_tray()
         self.root.destroy()
         os._exit(0)
+
+    # ------------------------------------------------------------ atualizacao
+    def update_event(self, event, token=None, value=None):
+        """Trata os avisos das threads de rede. Os de download trazem o Event dele como
+        token, para ignorar o que sobrou de um download cancelado."""
+        if event == "found":
+            if self.update_win is None:
+                self.update_offer()
+        elif event == "start":
+            self.update_start()
+        elif token is not self.update_cancel:
+            if event == "downloaded":
+                remove_download(value)
+        elif event == "progress":
+            self.update_bar.place(relwidth=value)
+        elif event == "downloaded":
+            self.update_setup = value
+            if self.root.state() == "withdrawn":  # com o desenho aberto, instala so no hide()
+                self.update_install()
+        elif event == "failed":
+            self.update_failed()
+
+    def update_offer(self):
+        self.update_box("Atualização", f"Tem uma versão nova do Overdraw: {_update['tag'].lstrip('v')}\n"
+                                       f"A sua é a {VERSION}.",
+                        ("Atualizar", self.update_start), ("Depois", self.update_close))
+
+    def update_start(self):
+        if self.update_cancel is not None:  # ja esta baixando
+            return
+        if not getattr(sys, "frozen", False):
+            self.update_open_page()
+            return
+        self.update_box("Atualização", "Baixando a atualização...", ("Cancelar", self.update_close), bar=True)
+        self.update_cancel = threading.Event()
+        threading.Thread(target=download_update, args=(_update["asset"], self.update_cancel, self.q),
+                         daemon=True).start()
+
+    def update_install(self):
+        setup, self.update_setup = self.update_setup, None
+        try:
+            run_setup(setup)
+        except OSError:
+            log_exception()
+            remove_download(setup)
+            self.update_failed()
+            return
+        self.quit()
+
+    def update_failed(self):
+        self.update_cancel = None
+        self.update_box("Atualização", "Não consegui atualizar agora. Tente de novo mais tarde.",
+                        ("Abrir página", self.update_open_page), ("Fechar", self.update_close))
+
+    def update_open_page(self):
+        self.update_close()
+        webbrowser.open(_update["url"])
+
+    def update_close(self):
+        if self.update_cancel is not None:
+            self.update_cancel.set()
+            self.update_cancel = None
+        if self.update_setup is not None:
+            remove_download(self.update_setup)
+            self.update_setup = None
+        if self.update_win is not None:
+            self.update_win.destroy()
+            self.update_win = self.update_bar = None
+
+    def update_box(self, title, text, *buttons, bar=False):
+        """Janelinha no canto da tela. Nao e modal, para o atalho continuar funcionando."""
+        if self.update_win is not None:
+            self.update_win.destroy()
+        win = self.update_win = tk.Toplevel(self.root)
+        win.withdraw()
+        win.overrideredirect(True)
+        win.attributes("-topmost", True)
+        win.configure(bg=PANEL, padx=16, pady=14, highlightthickness=1, highlightbackground=PANEL_BORDER)
+        tk.Label(win, text=title, bg=PANEL, fg=PANEL_FG, font=(UI_FONT, 11, "bold")).pack(anchor="w")
+        tk.Label(win, text=text, bg=PANEL, fg=PANEL_FG, font=(UI_FONT, 10), justify="left",
+                 wraplength=300).pack(anchor="w", pady=(4, 12))
+        self.update_bar = None
+        if bar:
+            track = tk.Frame(win, bg=PANEL_BTN, width=300, height=6)
+            track.pack(fill="x", pady=(0, 12))
+            self.update_bar = tk.Frame(track, bg=PANEL_ACTIVE)
+            self.update_bar.place(x=0, y=0, relheight=1, relwidth=0)
+        row = tk.Frame(win, bg=PANEL)
+        row.pack(fill="x")
+        for i, (label, cmd) in enumerate(buttons):
+            main = i == 0 and len(buttons) > 1
+            tk.Button(row, text=label, command=cmd, bg=PANEL_ACTIVE if main else PANEL_BTN, fg=PANEL_FG,
+                      relief="flat", bd=0, activebackground=PANEL_HOVER, activeforeground="white",
+                      padx=14, pady=4, width=11, font=(UI_FONT, 10), cursor="hand2", takefocus=0
+                      ).pack(side="left", expand=True, fill="x", padx=2)
+        self.update_show()
+
+    def update_show(self):
+        """Mostra a janelinha, a nao ser que o desenho esteja aberto (ai ela espera o hide)."""
+        win = self.update_win
+        if win is None or self.root.state() != "withdrawn":
+            return
+        win.update_idletasks()
+        _, _, x1, y1 = active_monitor_rect()
+        win.geometry(f"+{x1 - win.winfo_reqwidth() - 20}+{y1 - win.winfo_reqheight() - 70}")
+        win.deiconify()
+        win.lift()
 
     # ------------------------------------------------------------ timer
     def timer_elapsed(self):
@@ -1712,6 +1836,7 @@ class Overdraw:
 _tray = None
 _update = {"tag": None, "url": None, "asset": None}  # preenchido quando ha release mais nova
 SETUP_NAME = "Overdraw-Setup.exe"
+DOWNLOAD_PREFIX = "overdraw_atualizacao_"
 CHECK_EVERY = 24 * 3600  # segundos entre checagens com o app aberto
 
 
@@ -1719,13 +1844,9 @@ def _ver(tag):
     return tuple(int(x) for x in tag.lstrip("v").split("."))
 
 
-def _seen_path():
-    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(base, "Overdraw", "ultimo_aviso.txt")
-
-
 def _find_setup(release):
-    """Instalador anexado na release: {"url", "sha256"} ou None. So aceita https do GitHub."""
+    """Instalador anexado na release: {"url", "sha256"} ou None. So aceita https do GitHub
+    e com o SHA-256 informado, para nunca instalar um arquivo sem conferir."""
     from urllib.parse import urlparse
     for a in release.get("assets", []):
         if a.get("name") != SETUP_NAME:
@@ -1734,14 +1855,14 @@ def _find_setup(release):
         if u.scheme == "https" and u.hostname and (
                 u.hostname == "github.com" or u.hostname.endswith(".githubusercontent.com")):
             digest = a.get("digest") or ""
-            sha = digest[7:].lower() if digest.startswith("sha256:") else None
-            return {"url": a["browser_download_url"], "sha256": sha}
+            if digest.startswith("sha256:"):
+                return {"url": a["browser_download_url"], "sha256": digest[7:].lower()}
     return None
 
 
-def check_update():
+def check_update(q):
     """Consulta a ultima release no GitHub. Se for mais nova que VERSION, guarda em
-    _update e avisa pela bandeja (uma vez por versao). Erros de rede sao ignorados."""
+    _update e pede a janelinha de atualizacao. Erros de rede sao ignorados."""
     import json
     import urllib.request
     try:
@@ -1753,69 +1874,73 @@ def check_update():
         tag, url = data["tag_name"], data["html_url"]
         if _ver(tag) <= _ver(VERSION):
             return
-        _update["tag"], _update["url"], _update["asset"] = tag, url, _find_setup(data)
-        if _tray is None:
+        asset = _find_setup(data)
+        if asset is None:  # release recem-publicada: o CI ainda nao anexou o instalador
             return
-        _tray.update_menu()
-        try:
-            with open(_seen_path(), encoding="utf-8") as f:
-                if f.read().strip() == tag:
-                    return
-        except OSError:
-            pass
-        _tray.notify(f"Versão {tag} disponível. Clique no ícone > Atualizar.", "Overdraw")
-        os.makedirs(os.path.dirname(_seen_path()), exist_ok=True)
-        with open(_seen_path(), "w", encoding="utf-8") as f:
-            f.write(tag)
+        _update["tag"], _update["url"], _update["asset"] = tag, url, asset
+        q.put(("found",))
+        if _tray is not None:
+            _tray.update_menu()
     except Exception:
         pass
 
 
-def apply_update():
-    """Baixa o instalador da release e roda em modo silencioso: o Inno Setup fecha o
-    Overdraw, instala por cima e abre a versao nova. Se algo falhar (ou se estiver
-    rodando pelo .py, sem instalacao), abre a pagina da release."""
+def download_update(asset, cancel, q):
+    """Baixa o instalador e confere o SHA-256. O resultado volta pela fila, com `cancel` junto."""
     import hashlib
-    import subprocess
     import tempfile
     import urllib.request
-    asset = _update["asset"]
-    if not asset or not getattr(sys, "frozen", False):
-        webbrowser.open(_update["url"])
-        return
+    dest = None
     try:
-        if _tray is not None:
-            _tray.notify(f"Baixando a versão {_update['tag']}…", "Overdraw")
-        dest = os.path.join(tempfile.mkdtemp(prefix="overdraw-"), SETUP_NAME)
+        dest = os.path.join(tempfile.mkdtemp(prefix=DOWNLOAD_PREFIX), SETUP_NAME)
         req = urllib.request.Request(asset["url"], headers={"User-Agent": "Overdraw"})
         sha = hashlib.sha256()
         with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as f:
-            while True:
-                chunk = r.read(1 << 20)
-                if not chunk:
+            total, done = int(r.headers.get("Content-Length") or 0), 0
+            while chunk := r.read(1 << 17):
+                if cancel.is_set():
                     break
                 f.write(chunk)
                 sha.update(chunk)
-        if asset["sha256"] and sha.hexdigest() != asset["sha256"]:
+                done += len(chunk)
+                if total:
+                    q.put(("progress", cancel, min(1.0, done / total)))
+        if cancel.is_set():
+            remove_download(dest)
+            return
+        if sha.hexdigest() != asset["sha256"]:
             raise ValueError("hash do instalador nao confere")
-        # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: o instalador segue vivo quando fechar o app
-        subprocess.Popen([dest, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
-                         creationflags=0x00000008 | 0x00000200, close_fds=True)
+        q.put(("downloaded", cancel, dest))
     except Exception:
-        if _tray is not None:
-            _tray.notify("Não consegui atualizar sozinho. Abrindo a página da release.", "Overdraw")
-        webbrowser.open(_update["url"])
+        log_exception()
+        if dest is not None:
+            remove_download(dest)
+        q.put(("failed", cancel))
 
 
-def _update_loop():
-    for _ in range(50):  # espera o icone aparecer na bandeja
-        if _tray is not None and _tray.visible:
-            break
-        time.sleep(0.2)
+def run_setup(path):
+    """Roda o instalador em modo silencioso: ele instala por cima e abre a versao nova."""
+    import subprocess
+    # sem isto o Overdraw novo se acharia filho deste e usaria a pasta temporaria do antigo
+    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+    # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: o instalador segue vivo quando fechar o app
+    subprocess.Popen([path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], env=env,
+                     creationflags=0x00000008 | 0x00000200, close_fds=True)
+
+
+def remove_download(path):
+    import shutil
+    shutil.rmtree(os.path.dirname(path), ignore_errors=True)
+
+
+def _update_loop(q):
+    import glob
+    import tempfile
+    for old in glob.glob(os.path.join(tempfile.gettempdir(), DOWNLOAD_PREFIX + "*", SETUP_NAME)):
+        remove_download(old)
     while True:
-        check_update()
+        check_update(q)
         time.sleep(CHECK_EVERY)
-
 
 
 def resource_path(rel):
@@ -1838,13 +1963,12 @@ def start_tray(q):
             pystray.MenuItem("Cronômetro", lambda *_: q.put("timer")),
             pystray.MenuItem("Temporizador", lambda *_: q.put("countdown")),
             pystray.MenuItem(lambda item: f"Atualizar para {_update['tag']}",
-                             lambda *_: threading.Thread(target=apply_update, daemon=True).start(),
+                             lambda *_: q.put(("start",)),
                              visible=lambda item: _update["url"] is not None),
             pystray.MenuItem("Sair", lambda *_: q.put("quit")),
         )
         _tray = pystray.Icon("Overdraw", img, "Overdraw", menu)
         _tray.run_detached()
-        threading.Thread(target=_update_loop, daemon=True).start()
     except Exception:
         _tray = None
 
@@ -1886,6 +2010,7 @@ def main():
         messagebox.showerror("Overdraw", aviso)
         return
     start_tray(app.q)
+    threading.Thread(target=_update_loop, args=(app.q,), daemon=True).start()
     if "--show" in sys.argv:
         app.show()
     root.mainloop()
