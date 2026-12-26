@@ -171,8 +171,7 @@ overdraw/
 │   ├── build.bat                     Gera dist/Overdraw.exe e o instalador
 │   └── overdraw.iss                  Script do instalador (Inno Setup)
 ├── assets/                           Ícones
-│   ├── app/                          Ícone do programa (SVG de origem, .ico e .png)
-│   └── ui/                           Ícones da interface
+│   └── app/                          Ícone do programa (SVG de origem, .ico e .png)
 ├── docs/img/                         Prints usados neste README
 └── README.md                         Apresentação e guia
 ```

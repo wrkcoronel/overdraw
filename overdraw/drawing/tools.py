@@ -36,7 +36,7 @@ TOOLS = {tool.id: tool for tool in (
     Tool("marker", "Marca-texto", "m", "marca-texto"),
     Tool("snip", "Print da área", "s", "capturar"),
     Tool("picker", "Conta-gotas", "i", "conta-gotas"),
-    Tool("blur", "Embaçar (censurar)", "b", "mistura"),
+    Tool("blur", "Embaçar (censurar)", "b", "embacar"),
 )}
 SHAPES = ("rect", "diamond", "ellipse", "triangle")
 WITHOUT_SIZE = ("select", "snip", "picker")

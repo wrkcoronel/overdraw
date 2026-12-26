@@ -8,14 +8,21 @@ HOVER = "#3a3a3a"
 ACTIVE = "#0078d4"
 BORDER = "#454545"
 TEXT = "#ffffff"
-MUTED = "#a0a0a0"
 SUCCESS = "#2f9e44"
 DANGER = "#e03131"
 
+# a barra lateral, os menus e o cronômetro usam as duas cores do ícone do programa
+INK = "#1c0b12"
+INK_HOVER = "#38222a"
+INK_SELECTED = "#5a3f49"
+INK_LINE = "#4a343c"
+PAPER = "#f6f1ee"
+PAPER_MUTED = "#b5a5aa"
+
 
 def dark_menu(parent):
-    return tk.Menu(parent, tearoff=0, bg=PANEL, fg=TEXT, activebackground=ACTIVE,
-                   activeforeground="white", bd=0, font=(FONT, 10))
+    return tk.Menu(parent, tearoff=0, bg=INK, fg=PAPER, activebackground=INK_SELECTED,
+                   activeforeground=PAPER, bd=0, font=(FONT, 10))
 
 
 def text_button(parent, text, command, color=BUTTON, **options):
