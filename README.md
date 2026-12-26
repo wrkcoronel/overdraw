@@ -20,9 +20,9 @@ Na reunião, na aula ou no suporte: aperte `F8`, circule o que importa e todo mu
 
 ## O que é o projeto
 
-O Overdraw (arquivo `overdraw.py`) captura a tela no momento em que o atalho global é acionado e abre uma camada de desenho por cima dela. Dá para riscar, apontar e explicar algo na própria tela e salvar o resultado em PNG, útil em reuniões, apresentações e suporte.
+O Overdraw captura a tela no momento em que o atalho global é acionado e abre uma camada de desenho por cima dela. Dá para riscar, apontar e explicar algo na própria tela e salvar o resultado em PNG, útil em reuniões, apresentações e suporte.
 
-Funciona no **Windows**, em Python com Tkinter. Avisa na bandeja quando sai uma versão nova.
+Funciona no **Windows**, em Python com Tkinter. Avisa quando sai uma versão nova.
 
 ## Onde usar
 
@@ -43,13 +43,14 @@ Sabe quando você está compartilhando a tela e fala "olha aqui... não, mais pr
 | Recurso | O que permite fazer |
 | --- | --- |
 | Atalho global | Abrir e fechar o Overdraw de qualquer programa (padrão `F8`) |
-| Aviso de atualização | Ao abrir (e a cada 24 h), confere a última release no GitHub e avisa pelo ícone da bandeja |
+| Aviso de atualização | Ao abrir (e a cada 24 h), confere a última release no GitHub e oferece atualizar |
 | Ferramentas | Caneta, marca-texto, linha, seta, retângulo, elipse, triângulo, losango, texto, borracha, laser, conta-gotas e embaçar |
 | Seleção | Selecionar, mover, redimensionar e apagar desenhos |
 | Cores e espessura | 8 cores prontas e seletor de cor. A espessura muda com `Ctrl+scroll` |
 | Fundo | Desenhar sobre a tela capturada ou sobre fundo liso (branco, escuro, verde ou outra cor) |
 | Desfazer e refazer | `Ctrl+Z` e `Ctrl+Y` |
 | Salvar | Exportar o desenho em PNG, sem a barra lateral |
+| Copiar texto | Tirar print de uma área (`S`) e copiar o que está escrito nela |
 
 ![Ferramentas, cores, fundo e ações do Overdraw](docs/img/recursos-v2.png)
 
@@ -98,7 +99,7 @@ Os atalhos das ferramentas seguem o Excalidraw (a tecla e o número aparecem em 
 | Setas (`Shift`: 10 px) | Mover a forma selecionada |
 | `Del` | Apagar a seleção |
 | `Ctrl+Shift+C` | Copiar a tela inteira, com os desenhos, como imagem (sem seleção, `Ctrl+C` faz o mesmo) |
-| `S` | Print de uma área: selecione, e a imagem vai para a área de transferência (sem salvar arquivo) com uma miniatura no canto |
+| `S` | Print de uma área: selecione, e a imagem vai para a área de transferência (sem salvar arquivo) com uma miniatura no canto. **Copiar texto**, na miniatura, lê o que está escrito no print com o OCR do próprio Windows, sem internet |
 | `Ctrl+S` | Salvar PNG |
 | `Ctrl+L` ou `Ctrl+Delete` | Limpar o desenho |
 | `Ctrl+Q` | Sair do Overdraw (também pelo ícone da bandeja) |
@@ -118,12 +119,14 @@ Requer **Python 3** para Windows (o Tkinter já vem no instalador oficial).
 
 ```powershell
 pip install -r requirements.txt
-pythonw overdraw.py
+pythonw main.py
 ```
 
-Também dá para abrir pelo [`scripts/start.bat`](scripts/start.bat). Para abrir o Overdraw já na inicialização, use `python overdraw.py --show`.
+Os testes rodam com `python -m unittest discover tests`.
 
-Para trocar o atalho ou a pasta de saída, edite `HOTKEY` e `SAVE_DIR` no topo de [`overdraw.py`](overdraw.py). Os PNGs vão para `Imagens\Overdraw` por padrão.
+Também dá para abrir pelo [`scripts/start.bat`](scripts/start.bat). Para abrir o Overdraw já na inicialização, use `python main.py --show`.
+
+Para trocar o atalho ou a pasta de saída, edite `HOTKEY` e `SAVE_DIR` em [`overdraw/config.py`](overdraw/config.py). Os PNGs vão para `Imagens\Overdraw` por padrão.
 
 ## Instalador (Windows)
 
@@ -141,16 +144,26 @@ Cria um atalho na pasta Inicializar e abre ao entrar na sessão. Não é um serv
 
 ## Atualizações
 
-Ao iniciar, e depois a cada 24 h, o Overdraw consulta a última release do GitHub. Se a versão for maior que a do app, o ícone da bandeja mostra um aviso (uma vez por versão) e o menu ganha o item "Atualizar para vX.Y". Um clique nele baixa o `Overdraw-Setup.exe` da release (conferindo o SHA-256 que o GitHub informa), roda o instalador em modo silencioso e o Overdraw reabre já na versão nova. Se o download falhar, ou se o app estiver rodando pelo `.py`, abre a página da release.
+Ao iniciar, e depois a cada 24 h, o Overdraw consulta a última release do GitHub. Se houver versão nova, abre uma janelinha no canto da tela com **Atualizar** e **Depois**. Atualizar baixa o `Overdraw-Setup.exe` (conferindo o SHA-256 que o GitHub informa), instala e reabre na versão nova. Com o desenho aberto, o aviso espera você fechar. Quem escolher Depois também pode atualizar pelo ícone da bandeja. Rodando pelo `.py`, abre a página da release.
 
-Para lançar uma versão nova, mude `VERSION` em [`overdraw.py`](overdraw.py) e `AppVersion` em [`scripts/overdraw.iss`](scripts/overdraw.iss), gere o instalador e publique a release com a tag `vX.Y` e o `Overdraw-Setup.exe` anexado.
+Para lançar uma versão nova, mude `VERSION` em [`overdraw/__init__.py`](overdraw/__init__.py) e `AppVersion` em [`scripts/overdraw.iss`](scripts/overdraw.iss), gere o instalador e publique a release com a tag `vX.Y` e o `Overdraw-Setup.exe` anexado.
 
 ## Mapa do projeto
 
 ```text
 overdraw/
-├── overdraw.py                       Aplicativo completo (atalho, ferramentas, bandeja e salvamento)
-├── requirements.txt                  Pillow e pystray
+├── main.py                           Abre o programa
+├── overdraw/                         O programa, uma pasta por assunto
+│   ├── app.py                        Liga as partes
+│   ├── drawing/                      Ferramentas, formas, seleção e desfazer
+│   ├── capture/                      Print da tela, miniatura e área de transferência
+│   ├── reading/                      Leitura do texto do print
+│   ├── timer/                        Cronômetro e temporizador
+│   ├── updates/                      Aviso e instalação de versão nova
+│   ├── interface/                    Barra lateral, teclado, atalho global e bandeja
+│   └── shared/                       Visual e apoio usados por todas
+├── tests/                            Testes das regras
+├── requirements.txt                  Pillow, pystray e winrt (leitura de texto)
 ├── scripts/                          Abrir, instalar e gerar o executável
 │   ├── start.bat                     Abrir em segundo plano
 │   ├── install.bat                   Abrir ao entrar na sessão
@@ -159,7 +172,7 @@ overdraw/
 │   └── overdraw.iss                  Script do instalador (Inno Setup)
 ├── assets/                           Ícones
 │   ├── app/                          Ícone do programa (SVG de origem, .ico e .png)
-│   └── ui/                           Ícones da interface e o gerador (gerar_icones.py)
+│   └── ui/                           Ícones da interface
 ├── docs/img/                         Prints usados neste README
 └── README.md                         Apresentação e guia
 ```

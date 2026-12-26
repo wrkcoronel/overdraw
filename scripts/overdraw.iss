@@ -6,8 +6,8 @@
 [Setup]
 AppId={{7B1F6C52-4E0A-4C7D-9B3E-0D5A2F8C41E6}
 AppName=Overdraw
-AppVersion=1.3.0
-AppVerName=Overdraw 1.3.0
+AppVersion=1.4.0
+AppVerName=Overdraw 1.4.0
 AppPublisher=wrkcoronel
 DefaultDirName={localappdata}\Programs\Overdraw
 DisableDirPage=yes
@@ -46,6 +46,9 @@ Name: "{userstartup}\Overdraw"; Filename: "{app}\Overdraw.exe"; Tasks: autostart
 Filename: "{app}\Overdraw.exe"; Description: "Abrir o Overdraw agora"; Flags: nowait postinstall
 
 [Code]
+function SetEnvironmentVariable(Nome, Valor: String): Boolean;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
 // O Overdraw fica aberto em segundo plano (bandeja). Fecha antes de instalar, atualizar ou remover,
 // senao o Windows mantem o .exe bloqueado.
 procedure FecharOverdraw;
@@ -58,6 +61,9 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   FecharOverdraw;
+  // Quem atualiza e o Overdraw antigo, e o novo herda o ambiente dele. Sem isto o novo
+  // usaria a pasta temporaria do antigo, com as bibliotecas da versao anterior.
+  SetEnvironmentVariable('PYINSTALLER_RESET_ENVIRONMENT', '1');
   Result := '';
 end;
 
