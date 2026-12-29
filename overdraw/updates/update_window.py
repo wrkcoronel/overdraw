@@ -7,9 +7,9 @@ from overdraw.shared.theme import ACTIVE, BORDER, BUTTON, FONT, HOVER, PANEL, TE
 class UpdateWindow:
     """Janelinha no canto da tela. Não é modal, para o atalho continuar funcionando."""
 
-    def __init__(self, root, is_drawing_open):
+    def __init__(self, root, is_busy):
         self._root = root
-        self._is_drawing_open = is_drawing_open
+        self._is_busy = is_busy
         self._window = None
         self._bar = None
 
@@ -34,8 +34,8 @@ class UpdateWindow:
         self._bar.place(relwidth=progress)
 
     def reveal(self):
-        """Com o desenho aberto, a janelinha espera ele fechar."""
-        if not self.is_open or self._is_drawing_open():
+        """Com o desenho aberto ou gravando, a janelinha espera."""
+        if not self.is_open or self._is_busy():
             return
         self._window.update_idletasks()
         _, _, right, bottom = active_monitor()

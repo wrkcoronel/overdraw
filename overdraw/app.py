@@ -16,6 +16,7 @@ from overdraw.drawing.transform import ROTATION_STEP
 from overdraw.interface.keyboard import bind_keyboard, bind_mouse
 from overdraw.interface.sidebar import Sidebar
 from overdraw.interface.tray import Tray
+from overdraw.recording.recording import Recording
 from overdraw.shared.errors import log_exception
 from overdraw.shared.main_thread import MainThread
 from overdraw.shared.theme import dark_menu
@@ -28,6 +29,7 @@ HELP_URL = f"https://github.com/{REPOSITORY}#readme"
 BACKGROUNDS = (("Tela capturada", None), ("Branco", "#ffffff"), ("Escuro", "#1e1e1e"), ("Verde", "#0b8f3c"))
 CURSORS = {"select": "arrow", "text": "xterm", "picker": "target"}
 SMALLEST_BLUR = 6
+FIRST_TOOL = "laser"
 
 
 class Overdraw:
@@ -47,7 +49,8 @@ class Overdraw:
         self.loupe = Loupe(self._canvas)
         self.drawing = Drawing(self._canvas)
         self.timer = TimerWindow(root)
-        self.updater = Updater(UpdateWindow(root, self._is_open), self.main_thread, self._is_open, self.quit)
+        self._recording = Recording(root, self.main_thread, self._on_recording_change, self.hide)
+        self.updater = Updater(UpdateWindow(root, self._is_busy), self.main_thread, self._is_busy, self.quit)
         self._gestures = create_gestures(self.drawing, self._canvas, self._laser, self._finish_snip,
                                          self._finish_blur, self._pick_pixel)
         self._gesture = None
@@ -66,6 +69,8 @@ class Overdraw:
             "redo": self.drawing.redo,
             "toggle_timer": self.timer.toggle,
             "open_countdown_menu": self._open_countdown_menu,
+            "toggle_recording": self.toggle_recording,
+            "toggle_sidebar": self.toggle_sidebar,
             "open_background_menu": self._open_background_menu,
             "open_help": self._open_help,
         }
@@ -76,13 +81,14 @@ class Overdraw:
         commands = {
             "toggle": self.toggle,
             "snip": self.start_snip,
+            "record": self.toggle_recording,
             "stopwatch": self.timer.toggle,
             "countdown": lambda: self.timer.open(COUNTDOWN),
             "update": self.updater.update,
             "quit": self.quit,
         }
         self._tray = Tray({name: self.from_other_thread(command) for name, command in commands.items()},
-                          self.updater)
+                          self.updater, lambda: self._recording.is_on)
         self.updater.start_checking()
 
     def from_other_thread(self, command):
@@ -101,6 +107,7 @@ class Overdraw:
             wait_redraw(self._root)
         self._background.show_capture(grab_screen(box))
         self.drawing.start_over()
+        self.choose_tool(FIRST_TOOL)
         x0, y0, x1, y1 = box
         self._root.overrideredirect(True)
         self._root.attributes("-topmost", True)
@@ -109,17 +116,48 @@ class Overdraw:
         self._root.update_idletasks()
         cover(self._root, box)
         self._root.update()
-        self.timer.raise_above_drawing()
+        self.sidebar.show()
         self._root.focus_force()
         self._canvas.focus_set()
+        self.timer.raise_above_drawing()  # depois do foco, que põe o desenho na frente
+        self._recording.raise_above_drawing()
 
     def hide(self):
+        self._close_drawing()
+        self.updater.on_free()
+
+    def toggle_sidebar(self):
+        if self.sidebar.is_visible:
+            self.sidebar.hide()
+        else:
+            self.sidebar.show()
+
+    def toggle_recording(self):
+        if self._recording.is_on:
+            self._recording.stop()
+        else:
+            self._recording.ask(self._start_recording)
+
+    def _start_recording(self, sounds):
+        """O desenho é uma foto da tela, então fecha para gravar o que está acontecendo."""
+        box = active_monitor()
+        self._close_drawing()
+        wait_redraw(self._root)
+        self._recording.start(box, sounds)
+
+    def _on_recording_change(self):
+        self.sidebar.show_recording(self._recording.is_on)
+        if self._tray is not None:
+            self._tray.refresh()
+        self.updater.on_free()
+
+    def _close_drawing(self):
         self.drawing.text.commit()
         self._laser.clear()
         self._root.withdraw()
-        self.updater.on_drawing_closed()
 
     def quit(self):
+        self._recording.stop_and_wait()
         if self._tray is not None:
             self._tray.stop()
         self._root.destroy()
@@ -127,6 +165,9 @@ class Overdraw:
 
     def _is_open(self):
         return self._root.state() != "withdrawn"
+
+    def _is_busy(self):
+        return self._is_open() or self._recording.is_on
 
     def _run_safely(self, command):
         try:

@@ -16,10 +16,10 @@ CHECK_SECONDS = 24 * 3600
 class Updater:
     """Procura versão nova, oferece, baixa e instala. A rede fica fora da thread do Tk."""
 
-    def __init__(self, window, main_thread, is_drawing_open, quit_app):
+    def __init__(self, window, main_thread, is_busy, quit_app):
         self._window = window
         self._main_thread = main_thread
-        self._is_drawing_open = is_drawing_open
+        self._is_busy = is_busy
         self._quit_app = quit_app
         self._cancel = None
         self._installer = None
@@ -62,7 +62,10 @@ class Updater:
             self._window.hide()
         return self._window.is_open
 
-    def on_drawing_closed(self):
+    def on_free(self):
+        """Quando o desenho fecha ou a gravação termina. Instalar antes disso perderia o vídeo."""
+        if self._is_busy():
+            return
         self._window.reveal()
         if self._installer is not None:
             self._install()
@@ -103,7 +106,7 @@ class Updater:
             discard_installer(path)
             return
         self._installer = path
-        if not self._is_drawing_open():
+        if not self._is_busy():
             self._install()
 
     def _on_failed(self, cancel):
