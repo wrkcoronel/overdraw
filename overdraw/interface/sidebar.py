@@ -4,6 +4,7 @@ from PIL import ImageTk
 
 from overdraw.drawing.tools import COLORS, SHAPES, TOOLS
 from overdraw.interface.icons import draw_color, draw_icon
+from overdraw.interface.placement import keep_inside
 from overdraw.interface.rounded_panel import RoundedPanel
 from overdraw.interface.tooltip import Tooltip
 from overdraw.shared.theme import FONT, INK, INK_HOVER, INK_LINE, PAPER_MUTED
@@ -12,11 +13,12 @@ SHAPE_GROUP = "shape"
 GRID = ("select", "pen", "marker", "line", "arrow", SHAPE_GROUP, "text", "eraser", "laser", "blur",
         "picker", "snip")
 COLUMNS = 4
-POSITION = {"x": 12, "y": 12, "anchor": "nw"}
+INITIAL_POSITION = (12, 12)
 TOOL_SIZE = (36, 34)
 SHAPE_SIZE = (28, 28)
 COLOR_SIZE = (18, 20)
-ACTION_SIZE = (26, 28)
+ACTION_SIZE = (22, 28)
+HANDLE_SIZE = (22, 14)
 ICON = 24
 SMALL_ICON = 20
 
@@ -31,8 +33,10 @@ class Sidebar:
         self._images = {}
         self._is_visible = True
         self._panel = RoundedPanel(canvas)
-        self._panel.place(**POSITION)
+        self._position = INITIAL_POSITION
+        self._drag_from = (0, 0)
         self._tooltip = Tooltip(canvas, self._panel)
+        self._add_handle()
         self._add_tools()
         self._add_separator()
         self._add_colors()
@@ -40,16 +44,24 @@ class Sidebar:
         self._add_separator()
         self._add_actions()
         self.refresh()
+        self._place()
+        self._panel.bind("<Configure>", lambda event: self.restore(), add="+")  # ao crescer, não sai da tela
 
-    def toggle(self):
-        self._is_visible = not self._is_visible
-        self.restore()
+    @property
+    def is_visible(self):
+        return self._is_visible
+
+    def show(self):
+        self._is_visible = True
+        self._place()
+
+    def hide(self):
+        self._is_visible = False
+        self.conceal()
 
     def restore(self):
         if self._is_visible:
-            self._panel.place(**POSITION)
-        else:
-            self.conceal()
+            self._place()
 
     def conceal(self):
         """Esconde só até o próximo restore(), como durante um print."""
@@ -67,6 +79,37 @@ class Sidebar:
         for color, button in self._color_buttons.items():
             button.configure(image=self._color(color, color == tools.color))
         self._refresh_options()
+
+    def show_recording(self, is_recording):
+        self._record_button.configure(image=self._icon("gravar", ACTION_SIZE, is_recording))
+
+    def _place(self):
+        """Fica onde foi deixada, ou o mais perto disso que couber neste monitor."""
+        self._canvas.update_idletasks()
+        x, y = keep_inside(self._position, (self._panel.winfo_reqwidth(), self._panel.winfo_reqheight()),
+                           (self._canvas.winfo_width(), self._canvas.winfo_height()))
+        self._panel.place(x=x, y=y, anchor="nw")
+
+    def _add_handle(self):
+        bar = tk.Frame(self._panel, bg=INK, cursor="fleur")
+        bar.pack(fill="x", pady=(0, 6))
+        grip = tk.Label(bar, image=self._icon("mover", HANDLE_SIZE), bg=INK)
+        hide = self._icon_button(bar, "esconder", self._commands["toggle_sidebar"], "Esconder   Tab", HANDLE_SIZE)
+        hide.pack(side="right")
+        grip.pack(expand=True)
+        for part in (bar, grip):
+            part.bind("<ButtonPress-1>", self._on_press)
+            part.bind("<B1-Motion>", self._on_drag)
+        self._tooltip.attach(grip, "Arraste para mover")
+
+    def _on_press(self, event):
+        self._drag_from = (event.x_root - self._panel.winfo_x(), event.y_root - self._panel.winfo_y())
+
+    def _on_drag(self, event):
+        wanted = (event.x_root - self._drag_from[0], event.y_root - self._drag_from[1])
+        self._position = keep_inside(wanted, (self._panel.winfo_width(), self._panel.winfo_height()),
+                                     (self._canvas.winfo_width(), self._canvas.winfo_height()))
+        self._place()
 
     def _refresh_options(self):
         """Mostra só o que a ferramenta atual usa."""
@@ -137,6 +180,7 @@ class Sidebar:
             ("refazer", "redo", "Refazer   Ctrl+Y"),
             ("cronometro", "toggle_timer", "Cronômetro   Ctrl+T"),
             ("temporizador", "open_countdown_menu", "Temporizador"),
+            ("gravar", "toggle_recording", "Gravar tela"),
             ("fundo", "open_background_menu", "Fundo"),
             ("ajuda", "open_help", "Ajuda e atalhos"),
         ):
@@ -144,6 +188,8 @@ class Sidebar:
             if command.endswith("_menu"):
                 button.configure(command=lambda command=command, button=button: self._open_menu(command, button))
             button.pack(side="left", padx=1)
+            if command == "toggle_recording":
+                self._record_button = button
 
     def _open_menu(self, command, button):
         x = button.winfo_rootx() + button.winfo_width() + 6

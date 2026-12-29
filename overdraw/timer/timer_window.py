@@ -3,6 +3,7 @@ import tkinter as tk
 
 from overdraw.capture.screen import active_monitor
 from overdraw.shared.theme import DANGER, FONT, INK, INK_LINE, PAPER, PAPER_MUTED, dark_menu, floating_window
+from overdraw.shared.window_style import give_keyboard_back
 from overdraw.timer.clock import COUNTDOWN, PRESET_MINUTES, STOPWATCH, Clock, format_seconds, preset_name
 
 TICK_MILLISECONDS = 200
@@ -60,6 +61,7 @@ class TimerWindow:
         self._window.update_idletasks()
         _, top, right, _ = active_monitor()
         self._window.geometry(f"+{right - self._window.winfo_reqwidth() - 24}+{top + 24}")
+        self._window.bind("<ButtonRelease-1>", lambda event: self._give_keyboard_back())
 
     def _open_menu(self, event):
         menu = dark_menu(self._window)
@@ -75,6 +77,10 @@ class TimerWindow:
         menu.add_separator()
         menu.add_command(label="Fechar", command=self.close)
         menu.tk_popup(event.x_root, event.y_root)
+        self._give_keyboard_back()
+
+    def _give_keyboard_back(self):
+        give_keyboard_back(self._root, self.raise_above_drawing)
 
     def _reset(self):
         self._clock.reset()

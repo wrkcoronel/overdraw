@@ -10,11 +10,11 @@ NAME = "Overdraw"
 class Tray:
     """Ícone ao lado do relógio. Sem o pystray, o Overdraw segue só pelo atalho."""
 
-    def __init__(self, commands, updater):
+    def __init__(self, commands, updater, is_recording):
         self._icon = None
-        updater.on_found = self._refresh
+        updater.on_found = self.refresh
         try:
-            self._icon = self._create(commands, updater)
+            self._icon = self._create(commands, updater, is_recording)
             self._icon.run_detached()
         except Exception:
             log_exception()
@@ -34,11 +34,11 @@ class Tray:
             except Exception:
                 log_exception()
 
-    def _refresh(self):
+    def refresh(self):
         if self._icon is not None:
             self._icon.update_menu()
 
-    def _create(self, commands, updater):
+    def _create(self, commands, updater, is_recording):
         import pystray
 
         def item(text, command, **options):
@@ -47,6 +47,7 @@ class Tray:
         menu = pystray.Menu(
             item(f"Abrir/fechar desenho ({HOTKEY})", commands["toggle"], default=True),
             item("Tirar print da área", commands["snip"]),
+            item(lambda _: "Parar gravação" if is_recording() else "Gravar tela", commands["record"]),
             item("Cronômetro", commands["stopwatch"]),
             item("Temporizador", commands["countdown"]),
             item(lambda _: f"Atualizar para {updater.available.version}" if updater.available else "Atualizar",

@@ -1,5 +1,6 @@
 import sys
 import unittest
+from array import array
 from pathlib import Path
 from unittest import mock
 
@@ -9,9 +10,15 @@ from overdraw.drawing import geometry
 from overdraw.drawing.history import History
 from overdraw.drawing.tools import ToolBox, tool_for_key
 from overdraw.interface.hotkey import parse_hotkey
+from overdraw.interface.placement import keep_inside
 from overdraw.reading.text_cleanup import fix_digits, join_lines
+from overdraw.recording.frame_pace import next_frame_number
+from overdraw.recording.mixer import Mixer, mix
+from overdraw.recording.sound_source import BYTES_PER_SAMPLE, RATE
+from overdraw.recording.sound_track import SoundTrack
 from overdraw.timer.clock import COUNTDOWN, STOPWATCH, Clock, format_seconds
 from overdraw.updates.release import INSTALLER_NAME, is_newer, parse_release
+from overdraw.updates.updater import Updater
 
 
 class GeometryTest(unittest.TestCase):
@@ -151,6 +158,83 @@ class ReleaseTest(unittest.TestCase):
     def test_compares_numbers(self):
         self.assertTrue(is_newer("1.10.0", "1.9.0"))
         self.assertFalse(is_newer("1.3.0", "1.3.0"))
+
+
+class PlacementTest(unittest.TestCase):
+    def test_keeps_box_on_screen(self):
+        self.assertEqual(keep_inside((500, 40), (200, 300), (1920, 1080)), (500, 40))
+        self.assertEqual(keep_inside((1900, -5), (200, 300), (1920, 1080)), (1720, 0))
+        self.assertEqual(keep_inside((50, 50), (200, 300), (100, 100)), (0, 0))
+
+
+class SoundTrackTest(unittest.TestCase):
+    def setUp(self):
+        self.track = SoundTrack(100.0)
+        self.beep = b"\x01" * (RATE // 10 * BYTES_PER_SAMPLE)
+
+    def test_sound_after_silence_keeps_its_instant(self):
+        content = self.track.place([(103.0, self.beep)], 103.2)
+        self.assertEqual(content.index(b"\x01"), 3 * RATE * BYTES_PER_SAMPLE)
+
+    def test_packets_in_a_row_have_no_gap(self):
+        content = self.track.place([(100.0, self.beep), (100.105, self.beep)], 100.3)
+        self.assertEqual(content, self.beep * 2)
+
+    def test_nothing_playing_becomes_silence(self):
+        self.assertEqual(self.track.place([], 100.5), b"")
+        self.track.place([], 105.0)
+        self.track.finish(106.0)
+        self.assertEqual(self.track.length, 6 * RATE)
+
+    def test_drops_what_played_before_the_start(self):
+        self.assertEqual(self.track.place([(99.95, self.beep)], 100.1), self.beep[:len(self.beep) // 2])
+
+
+class FramePaceTest(unittest.TestCase):
+    def numbers(self, arrivals):
+        last, numbers = -1, []
+        for arrival in arrivals:
+            number = next_frame_number(arrival / 30, last)
+            numbers.append(number)
+            last = last if number is None else number
+        return numbers
+
+    def test_uneven_arrivals_lose_no_frame(self):
+        self.assertEqual(self.numbers([0, 1.4, 1.6, 3.4, 3.6]), [0, 1, 2, 3, 4])
+
+    def test_skips_what_was_not_captured_and_drops_extras(self):
+        self.assertEqual(self.numbers([0, 5, 5.1, 5.2]), [0, 5, 6, None])
+
+
+class MixerTest(unittest.TestCase):
+    def test_adds_without_overflow(self):
+        first, second = array("h", [100, 30000, -30000]), array("h", [50, 30000, -30000])
+        self.assertEqual(array("h", mix(first.tobytes(), second.tobytes())).tolist(), [150, 32767, -32767])
+
+    def test_voice_and_sound_keep_their_instants(self):
+        beep = array("h", [1000] * (RATE // 10 * 2)).tobytes()
+        sound, voice = mock.Mock(), mock.Mock()
+        sound.read.side_effect = [[(100.5, beep)], []]
+        voice.read.side_effect = [[(100.55, beep)], []]
+        mixer = Mixer((sound, voice), 100.0)
+        mixed = array("h", mixer.read(100.7) + mixer.finish(101.0))
+        self.assertEqual(len(mixed), RATE * 2)
+        levels = [mixed[round(instant * RATE) * 2] for instant in (0.4, 0.52, 0.58, 0.63, 0.7)]
+        self.assertEqual(levels, [0, 1000, 2000, 1000, 0])
+
+
+class UpdaterTest(unittest.TestCase):
+    def test_waits_for_recording_to_install(self):
+        is_busy, quit_app = mock.Mock(return_value=True), mock.Mock()
+        updater = Updater(mock.Mock(), mock.Mock(), is_busy, quit_app)
+        with mock.patch("overdraw.updates.updater.run_installer") as run_installer:
+            updater._on_downloaded(None, "instalador.exe")
+            updater.on_free()
+            run_installer.assert_not_called()
+            is_busy.return_value = False
+            updater.on_free()
+            run_installer.assert_called_once_with("instalador.exe")
+        quit_app.assert_called_once()
 
 
 class HotkeyTest(unittest.TestCase):

@@ -4,93 +4,72 @@
 
 **Desenhe por cima da tela com um atalho.**
 
-Na reunião, na aula ou no suporte: aperte `F8`, circule o que importa e todo mundo entende na hora. Anotações estilo Excalidraw por cima de qualquer tela do Windows, sem abrir outro programa.
+Aperte `F8` em qualquer programa do Windows, aponte, circule, escreva e grave a tela com a sua voz.
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![Tkinter](https://img.shields.io/badge/Tkinter-FF6F00?style=flat-square)
-![Windows](https://img.shields.io/badge/Windows-0078D6?style=flat-square&logo=windows&logoColor=white)
+[Baixar para Windows](https://github.com/wrkcoronel/overdraw/releases/latest) · [Como usar](#como-usar) · [Gravar a tela](#gravar-a-tela) · [Atalhos](#atalhos)
 
-[Onde usar](#onde-usar) · [Funcionalidades](#funcionalidades) · [Como funciona](#como-funciona) · [Desenvolvimento](#desenvolvimento-local)
-
-![Overdraw: desenhe por cima da sua tela](docs/img/banner-v2.png)
+![Overdraw: desenhe por cima da sua tela](docs/img/banner-v3.png)
 
 </div>
 
 ---
 
-## O que é o projeto
+## Por que usar
 
-O Overdraw captura a tela no momento em que o atalho global é acionado e abre uma camada de desenho por cima dela. Dá para riscar, apontar e explicar algo na própria tela e salvar o resultado em PNG, útil em reuniões, apresentações e suporte.
+Quem compartilha a tela conhece a cena: "olha aqui... não, mais pra baixo... essa linha aí". Com o Overdraw, você aperta `F8`, circula o que importa e todo mundo olha para o mesmo lugar, sem trocar de programa.
 
-Funciona no **Windows**, em Python com Tkinter. Avisa quando sai uma versão nova.
+![Onde usar: reuniões, aulas, suporte e dados sensíveis](docs/img/usos-v3.png)
 
-## Onde usar
+## Instalar
 
-Sabe quando você está compartilhando a tela e fala "olha aqui... não, mais pra baixo... essa linha aí"? O Overdraw resolve isso: aperte `F8`, circule o que importa e todo mundo na chamada vê na hora.
+Baixe o `Overdraw-Setup.exe` na [última versão](https://github.com/wrkcoronel/overdraw/releases/latest) e abra. É grátis e não pede administrador. O Overdraw fica na bandeja, perto do relógio, esperando o `F8`, e avisa quando sai versão nova.
 
-![Onde usar o Overdraw: reuniões, aulas, suporte e dados sensíveis](docs/img/usos-v2.png)
+## Como usar
 
-| Situação | Como o Overdraw ajuda |
-| --- | --- |
-| Reuniões e videochamadas (Teams, Meet, Zoom) | Com a tela compartilhada, aperte `F8` e circule, sublinhe ou aponte com seta. O laser (`K`) some sozinho, então dá para ir apontando sem precisar apagar |
-| Apresentações e aulas | O fundo liso (branco, escuro ou verde) vira quadro ou lousa na hora, e o cronômetro (`Ctrl+T`) ajuda a controlar o tempo de fala |
-| Suporte e tutoriais | Marque o botão certo com seta e texto, selecione a área com `S` e cole o print direto no chat, sem salvar arquivo |
-| Dados sensíveis na tela | Antes de compartilhar ou tirar print, embace (`B`) e-mail, valores ou nomes que não podem aparecer |
-| Revisão de telas e relatórios | Marque os ajustes em cima do dashboard, do site ou da planilha e mande o PNG para quem vai corrigir |
+1. Aperte `F8`. A imagem da tela congela e o Overdraw abre no **laser**, um traço que some sozinho.
+2. Para um desenho que fica, escolha outra ferramenta na caixa ou pela tecla dela.
+3. Aperte `Ctrl+C` para copiar a tela com os desenhos ou `Ctrl+S` para salvar em PNG.
+4. Aperte `F8` de novo, ou `Esc`, para fechar.
 
-## Funcionalidades
+**A caixa está na frente?** Arraste pelos pontinhos do topo. Para esconder, aperte `Tab` ou clique no `–`. Ela volta com `Tab` ou no próximo `F8`.
 
-| Recurso | O que permite fazer |
-| --- | --- |
-| Atalho global | Abrir e fechar o Overdraw de qualquer programa (padrão `F8`) |
-| Aviso de atualização | Ao abrir (e a cada 24 h), confere a última release no GitHub e oferece atualizar |
-| Ferramentas | Caneta, marca-texto, linha, seta, retângulo, elipse, triângulo, losango, texto, borracha, laser, conta-gotas e embaçar |
-| Seleção | Selecionar, mover, redimensionar e apagar desenhos |
-| Cores e espessura | 8 cores prontas e seletor de cor. A espessura muda com `Ctrl+scroll` |
-| Fundo | Desenhar sobre a tela capturada ou sobre fundo liso (branco, escuro, verde ou outra cor) |
-| Desfazer e refazer | `Ctrl+Z` e `Ctrl+Y` |
-| Salvar | Exportar o desenho em PNG, sem a barra lateral |
-| Copiar texto | Tirar print de uma área (`S`) e copiar o que está escrito nela |
+## Gravar a tela
 
-![Ferramentas, cores, fundo e ações do Overdraw](docs/img/recursos-v2.png)
+![Gravador de tela com som do computador e microfone](docs/img/gravador-v3.png)
 
-## Como funciona
+1. Clique no botão de gravar da caixa ou em **Gravar tela**, no ícone da bandeja.
+2. Marque o som do computador, o microfone, os dois ou nenhum, e clique em **Começar**.
+3. Para desenhar durante a gravação, aperte `F8`.
+4. Clique em **Parar**. O vídeo MP4 vai para `Vídeos\Overdraw`.
 
-```mermaid
-flowchart LR
-    A["Atalho F8"] --> B["Captura da tela do monitor ativo"]
-    B --> C["Overdraw em tela cheia"]
-    C --> D["Desenho com as ferramentas"]
-    D --> E["Salvar PNG"]
-    D --> F["Esc fecha o Overdraw"]
-```
+A janelinha com o tempo não aparece no vídeo. Se for gravar o som e a voz juntos, use fone: sem ele, o microfone capta a caixa de som e dá eco.
 
-Os atalhos das ferramentas seguem o Excalidraw (a tecla e o número aparecem em cada botão da barra lateral):
+## Atalhos
 
-| Ferramenta | Teclas |
-| --- | --- |
-| Selecionar | `V` ou `1` |
-| Retângulo | `R` ou `2` |
-| Losango | `D` ou `3` |
-| Elipse | `O` ou `4` |
-| Seta | `A` ou `5` |
-| Linha | `L` ou `6` |
-| Caneta | `P`, `X` ou `7` |
-| Texto | `T` ou `8` |
-| Borracha | `E` ou `0` |
-| Laser | `K`: um canetão que desaparece sozinho um pouco depois de soltar o mouse. Cor da barra lateral e espessura no `Ctrl+scroll` |
-| Triângulo, marca-texto, print de área | `G`, `M`, `S` |
-| Embaçar (censurar) | `B`: arraste sobre a área e ela fica pixelada e borrada. `Ctrl+scroll` muda o tamanho do bloco. Só funciona com o fundo "Tela"; não dá para mover depois, mas dá para desfazer ou apagar com a borracha |
-| Conta-gotas | `I`: clique em qualquer ponto da tela e a cor dele vira a cor ativa; a ferramenta volta para a que estava em uso |
+| Ferramenta | Tecla | Para que serve |
+| --- | --- | --- |
+| Laser | `K` | Apontar sem precisar apagar depois |
+| Caneta | `P` | Circular e riscar à mão livre |
+| Marca-texto | `M` | Destacar um trecho |
+| Seta e linha | `A` e `L` | Ligar uma coisa a outra |
+| Retângulo, elipse, losango e triângulo | `R`, `O`, `D` e `G` | Marcar uma área |
+| Texto | `T` | Escrever na tela |
+| Embaçar | `B` | Esconder e-mail, valor ou nome |
+| Print de área | `S` | Copiar um pedaço da tela ou o texto que está nele |
+| Conta-gotas | `I` | Pegar uma cor da tela |
+| Selecionar | `V` | Mover, girar e mudar o tamanho |
+| Borracha | `E` | Apagar um desenho |
+
+`Ctrl+scroll` muda a espessura e `Ctrl+Z` desfaz.
 
 <details>
-<summary><b>Outros atalhos</b></summary>
+<summary><b>Todos os outros atalhos</b></summary>
 
 | Tecla | Ação |
 | --- | --- |
-| `F8` | Abrir ou fechar o Overdraw |
+| `F8` | Abrir ou fechar o Overdraw. Abre sempre no laser |
 | `Esc` | Tirar a seleção; sem seleção, fecha o Overdraw |
-| `Tab` | Esconder ou mostrar a barra lateral |
+| `Tab` | Esconder ou mostrar a barra lateral. O `–` no topo dela também esconde. Ela volta com `Tab` ou no próximo `F8`. Para mover, arraste pelos pontinhos do topo |
 | `Shift` ao desenhar | Manter proporção (quadrado, círculo, ângulos de 45°) |
 | `Alt` ao desenhar | Desenhar a partir do centro |
 | `Ctrl+Z` / `Ctrl+Shift+Z` (ou `Ctrl+Y`) | Desfazer / refazer |
@@ -111,44 +90,31 @@ Os atalhos das ferramentas seguem o Excalidraw (a tecla e o número aparecem em 
 
 </details>
 
-![Passo a passo: abrir com F8, desenhar e salvar em PNG](docs/img/passos-v2.png)
+## Para desenvolver
 
-## Desenvolvimento local
-
-Requer **Python 3** para Windows (o Tkinter já vem no instalador oficial).
+Feito em Python com Tkinter, só para Windows.
 
 ```powershell
 pip install -r requirements.txt
-pythonw main.py
+python main.py --show
+python -m unittest discover tests
 ```
 
-Os testes rodam com `python -m unittest discover tests`.
+O atalho e as pastas de saída ficam em [`overdraw/config.py`](overdraw/config.py).
 
-Também dá para abrir pelo [`scripts/start.bat`](scripts/start.bat). Para abrir o Overdraw já na inicialização, use `python main.py --show`.
+<details>
+<summary><b>Gerar o instalador e publicar uma versão</b></summary>
 
-Para trocar o atalho ou a pasta de saída, edite `HOTKEY` e `SAVE_DIR` em [`overdraw/config.py`](overdraw/config.py). Os PNGs vão para `Imagens\Overdraw` por padrão.
+1. Mude `VERSION` em [`overdraw/__init__.py`](overdraw/__init__.py) e `AppVersion` em [`scripts/overdraw.iss`](scripts/overdraw.iss).
+2. Rode `scripts\build.bat`, que precisa do [Inno Setup 6](https://jrsoftware.org/isdl.php) e gera `installer\Overdraw-Setup.exe`.
+3. Publique a release com a tag `vX.Y.Z` e o `Overdraw-Setup.exe` anexado. Quem já usa recebe o aviso em até 24 horas.
 
-## Instalador (Windows)
+Para abrir junto com o Windows sem usar o instalador, rode `scripts\install.bat`. Para desfazer, `scripts\uninstall.bat`.
 
-`scripts\build.bat` gera `installer\Overdraw-Setup.exe` (precisa do [Inno Setup 6](https://jrsoftware.org/isdl.php)). O instalador não pede administrador e instala em `%LOCALAPPDATA%\Programs\Overdraw`. Cria o atalho no Menu Iniciar (o Overdraw aparece na busca do Windows) e, se marcado, abre com o Windows, com um ícone na bandeja. Para remover, use Configurações > Aplicativos > Overdraw, ou procure "Overdraw" no Menu Iniciar e escolha Desinstalar.
+</details>
 
-## Sempre ativo
-
-Para o Overdraw abrir sozinho e ficar esperando o `F8`:
-
-```powershell
-scripts\install.bat
-```
-
-Cria um atalho na pasta Inicializar e abre ao entrar na sessão. Não é um serviço do sistema porque serviços não enxergam a área de trabalho nem recebem atalhos globais. Para remover, use `scripts\uninstall.bat`.
-
-## Atualizações
-
-Ao iniciar, e depois a cada 24 h, o Overdraw consulta a última release do GitHub. Se houver versão nova, abre uma janelinha no canto da tela com **Atualizar** e **Depois**. Atualizar baixa o `Overdraw-Setup.exe` (conferindo o SHA-256 que o GitHub informa), instala e reabre na versão nova. Com o desenho aberto, o aviso espera você fechar. Quem escolher Depois também pode atualizar pelo ícone da bandeja. Rodando pelo `.py`, abre a página da release.
-
-Para lançar uma versão nova, mude `VERSION` em [`overdraw/__init__.py`](overdraw/__init__.py) e `AppVersion` em [`scripts/overdraw.iss`](scripts/overdraw.iss), gere o instalador e publique a release com a tag `vX.Y` e o `Overdraw-Setup.exe` anexado.
-
-## Mapa do projeto
+<details>
+<summary><b>Mapa do projeto</b></summary>
 
 ```text
 overdraw/
@@ -157,13 +123,14 @@ overdraw/
 │   ├── app.py                        Liga as partes
 │   ├── drawing/                      Ferramentas, formas, seleção e desfazer
 │   ├── capture/                      Print da tela, miniatura e área de transferência
+│   ├── recording/                    Gravação da tela com o som do computador e a voz
 │   ├── reading/                      Leitura do texto do print
 │   ├── timer/                        Cronômetro e temporizador
 │   ├── updates/                      Aviso e instalação de versão nova
 │   ├── interface/                    Barra lateral, teclado, atalho global e bandeja
 │   └── shared/                       Visual e apoio usados por todas
 ├── tests/                            Testes das regras
-├── requirements.txt                  Pillow, pystray e winrt (leitura de texto)
+├── requirements.txt                  Pillow, PyAV (vídeo), pystray e winrt (leitura de texto)
 ├── scripts/                          Abrir, instalar e gerar o executável
 │   ├── start.bat                     Abrir em segundo plano
 │   ├── install.bat                   Abrir ao entrar na sessão
@@ -172,6 +139,8 @@ overdraw/
 │   └── overdraw.iss                  Script do instalador (Inno Setup)
 ├── assets/                           Ícones
 │   └── app/                          Ícone do programa (SVG de origem, .ico e .png)
-├── docs/img/                         Prints usados neste README
+├── docs/img/                         Imagens deste README
 └── README.md                         Apresentação e guia
 ```
+
+</details>

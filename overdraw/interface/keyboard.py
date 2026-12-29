@@ -44,7 +44,7 @@ def bind_keyboard(root, canvas, app):
     bind(("Control-t", "Control-T"), app.timer.toggle, while_typing=True)
     bind(("Control-s",), app.save, while_typing=True)
     bind(("Control-q",), app.quit, while_typing=True)
-    bind(("Tab",), app.sidebar.toggle, while_typing=True)
+    bind(("Tab",), app.toggle_sidebar, while_typing=True)
     bind(("Escape",), app.on_escape)
     bind(("Control-c",), app.copy)
     bind(("Control-C",), app.copy_screen)

@@ -3,6 +3,7 @@ import tkinter as tk
 from overdraw.shared.theme import FONT, INK, INK_LINE, PAPER
 
 DELAY_MILLISECONDS = 400
+GAP = 6
 
 
 class Tooltip:
@@ -27,8 +28,10 @@ class Tooltip:
         self._hide()
         self._label = tk.Label(self._canvas, text=text, bg=INK, fg=PAPER, font=(FONT, 9), padx=8, pady=3,
                                highlightthickness=1, highlightbackground=INK_LINE)
-        self._label.place(x=self._panel.winfo_x() + self._panel.winfo_width() + 6,
-                          y=button.winfo_rooty() - self._canvas.winfo_rooty() + 2)
+        x = self._panel.winfo_x() + self._panel.winfo_width() + GAP
+        if x + self._label.winfo_reqwidth() > self._canvas.winfo_width():
+            x = self._panel.winfo_x() - self._label.winfo_reqwidth() - GAP
+        self._label.place(x=x, y=button.winfo_rooty() - self._canvas.winfo_rooty() + 2)
 
     def _hide(self):
         if self._job:
